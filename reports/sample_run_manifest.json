@@ -1,0 +1,39 @@
+{
+  "generated_at": "2026-12-14T09:07:00.771454+00:00",
+  "sample_mode": true,
+  "source": "built-in fictional sample set",
+  "config": {
+    "sample": true,
+    "no_fallback": false,
+    "pages": [
+      2,
+      3
+    ],
+    "top": 10,
+    "min_mcap": 1000000,
+    "max_mcap": 500000000,
+    "min_volume": 50000,
+    "no_solana": false,
+    "no_trending": false,
+    "max_solana_checks": 15,
+    "out": "reports",
+    "format": "both"
+  },
+  "trace": [
+    "DISCOVER: 8 tokens from SAMPLE data, 1 on CoinGecko trending",
+    "FILTER: 6 long-tail candidates kept, 2 dropped (mcap $1M-$500M, volume >= $50,000, no stablecoins)",
+    "ON-CHAIN: Solana read-only checks on 6 tokens (sample metrics)",
+    "RANK: top 6 by composite score (opportunity discounted by risk)"
+  ],
+  "ranked_symbols": [
+    "ACAT",
+    "TORC",
+    "SPET",
+    "HBAI",
+    "QDEX",
+    "MOONL"
+  ],
+  "changes_since_last_run": [
+    "No changes since the previous run."
+  ]
+}

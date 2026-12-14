@@ -1,0 +1,54 @@
+{
+  "generated_at": "2026-12-14T09:07:00.771454+00:00",
+  "sample_mode": true,
+  "tokens": [
+    {
+      "id": "sample-aurora-cat",
+      "symbol": "ACAT",
+      "verdict": "RESEARCH CANDIDATE",
+      "opportunity_score": 100.0,
+      "risk_score": 0.0,
+      "price_usd": 0.042
+    },
+    {
+      "id": "sample-tiny-oracle",
+      "symbol": "TORC",
+      "verdict": "RESEARCH CANDIDATE",
+      "opportunity_score": 92.0,
+      "risk_score": 8.0,
+      "price_usd": 2.35
+    },
+    {
+      "id": "sample-sol-pets",
+      "symbol": "SPET",
+      "verdict": "RESEARCH CANDIDATE",
+      "opportunity_score": 86.0,
+      "risk_score": 26.0,
+      "price_usd": 0.15
+    },
+    {
+      "id": "sample-harbor-ai",
+      "symbol": "HBAI",
+      "verdict": "RESEARCH CANDIDATE",
+      "opportunity_score": 70.0,
+      "risk_score": 18.0,
+      "price_usd": 0.61
+    },
+    {
+      "id": "sample-quiet-dex",
+      "symbol": "QDEX",
+      "verdict": "RESEARCH CANDIDATE",
+      "opportunity_score": 58.0,
+      "risk_score": 10.0,
+      "price_usd": 1.18
+    },
+    {
+      "id": "sample-moon-lottery",
+      "symbol": "MOONL",
+      "verdict": "AVOID - HIGH RISK",
+      "opportunity_score": 40.0,
+      "risk_score": 100.0,
+      "price_usd": 0.0009
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+reports/report.md
+reports/report.html
+reports/watchlist.json
+reports/run_manifest.json
