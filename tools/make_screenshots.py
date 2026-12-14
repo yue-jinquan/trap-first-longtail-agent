@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Render README screenshots from a pipeline run (sample mode by default).
+"""Render README screenshots from a pipeline run.
 
-Every image is stamped SAMPLE DATA when built from fictional tokens.
-Re-run after a live run by adapting `result` construction if desired.
+Default: fictional SAMPLE data, stamped as such on every image.
+With --cache-dir DIR: real cached-live CoinGecko capture, stamped with the
+capture date instead. The two are never blurred.
+
+  python3 tools/make_screenshots.py
+  python3 tools/make_screenshots.py --cache-dir ../live-data
 """
 import os
 import sys
@@ -12,8 +16,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from PIL import Image, ImageDraw, ImageFont
 
 from longtail.agent import AgentConfig, run_agent
+from longtail.cache import load_cache_dir
 from longtail.report import render_terminal
 from longtail.sample_data import sample_tokens
+from longtail.solana import SolanaClient
+
+MODE = "sample"
+SOURCE = "built-in fictional sample set"
+STAMP = "SAMPLE DATA - fictional tokens, not real market data"
 
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 OUT = os.path.join(os.path.dirname(__file__), "..", "docs", "screenshots")
@@ -24,18 +34,21 @@ def font(name, size):
 
 
 def terminal_png(result):
-    text = render_terminal(result, True, "built-in fictional sample set",
-                           ["No changes since the previous run."])
+    text = render_terminal(result, MODE == "sample", SOURCE,
+                           ["No comparable previous run - this run becomes the baseline."],
+                           mode=MODE)
     lines = text.splitlines()[:34]
     img = Image.new("RGB", (1280, 860), (18, 20, 24))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, 1280, 44], fill=(38, 42, 50))
-    d.text((18, 12), "long-tail research agent - python3 main.py --sample",
+    cmd = "python3 main.py --sample" if MODE == "sample" else \
+        "python3 main.py --cache-dir live-data"
+    d.text((18, 12), f"trap-first long-tail agent - {cmd}",
            font=font("DejaVuSansMono.ttf", 17), fill=(220, 225, 235))
     y = 60
     for line in lines:
         color = (235, 238, 245)
-        if "SAMPLE DATA" in line:
+        if "SAMPLE DATA" in line or "CACHED-LIVE" in line:
             color = (255, 205, 80)
         elif "AVOID" in line:
             color = (255, 120, 110)
@@ -51,8 +64,10 @@ def table_png(result):
     d = ImageDraw.Draw(img)
     d.text((40, 30), "Long-Tail Token Research Report",
            font=font("DejaVuSans-Bold.ttf", 34), fill=(20, 24, 32))
-    d.rectangle([40, 86, 1240, 132], fill=(255, 243, 205), outline=(224, 195, 106))
-    d.text((56, 98), "SAMPLE DATA - fictional tokens, not real market data",
+    banner_fill = (255, 243, 205) if MODE == "sample" else (220, 242, 228)
+    banner_edge = (224, 195, 106) if MODE == "sample" else (90, 170, 120)
+    d.rectangle([40, 86, 1240, 132], fill=banner_fill, outline=banner_edge)
+    d.text((56, 98), STAMP,
            font=font("DejaVuSans-Bold.ttf", 20), fill=(120, 90, 10))
     headers = ["#", "Token", "Market cap", "Vol 24h", "7d", "Opportunity", "Risk", "Verdict"]
     xs = [40, 85, 450, 585, 700, 795, 960, 1035]
@@ -81,12 +96,13 @@ def table_png(result):
 
 
 def avoid_png(result):
-    s = next(x for x in result.ranked if x.verdict.startswith("AVOID"))
+    s = (result.avoided[0] if result.avoided else
+         next(x for x in result.ranked if x.verdict.startswith("AVOID")))
     img = Image.new("RGB", (1280, 720), (255, 255, 255))
     d = ImageDraw.Draw(img)
     d.text((40, 30), f"Why the agent says AVOID: {s.token.name} ({s.token.symbol})",
            font=font("DejaVuSans-Bold.ttf", 30), fill=(160, 40, 30))
-    d.text((40, 82), "SAMPLE DATA - fictional token, shown to demonstrate the risk model",
+    d.text((40, 82), STAMP,
            font=font("DejaVuSans-Bold.ttf", 19), fill=(120, 90, 10))
     y = 140
     for flag in s.risk_flags:
@@ -99,8 +115,25 @@ def avoid_png(result):
 
 
 if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cache-dir", default=None,
+                        help="render from a cached-live CoinGecko capture")
+    args = parser.parse_args()
     os.makedirs(OUT, exist_ok=True)
-    result = run_agent(sample_tokens(), AgentConfig(), sample_mode=True)
+    if args.cache_dir:
+        cache = load_cache_dir(args.cache_dir)
+        MODE = "cached"
+        SOURCE = cache.source_note
+        STAMP = (f"REAL CoinGecko data captured {cache.captured_label} "
+                 f"(cached-live replay, not real-time)")
+        known = dict(cache.solana_mints)
+        result = run_agent(
+            cache.tokens, AgentConfig(max_mint_lookups=0),
+            solana_client=SolanaClient(),
+            mint_resolver=lambda cid: known.get(cid), mode="cached")
+    else:
+        result = run_agent(sample_tokens(), AgentConfig(), sample_mode=True)
     terminal_png(result)
     table_png(result)
     avoid_png(result)

@@ -14,10 +14,13 @@ from typing import Any
 from .models import ScoredToken
 
 
-def snapshot(ranked: list[ScoredToken], sample_mode: bool) -> dict[str, Any]:
+def snapshot(ranked: list[ScoredToken], sample_mode: bool,
+             mode: str | None = None) -> dict[str, Any]:
+    mode = mode or ("sample" if sample_mode else "live")
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "sample_mode": sample_mode,
+        "sample_mode": mode == "sample",
+        "data_mode": mode,
         "tokens": [
             {
                 "id": s.token.id,
@@ -34,7 +37,9 @@ def snapshot(ranked: list[ScoredToken], sample_mode: bool) -> dict[str, Any]:
 
 def diff(previous: dict[str, Any] | None, current: dict[str, Any]) -> list[str]:
     """Human-readable changes between two snapshots (pure, unit-tested)."""
-    if not previous or previous.get("sample_mode") != current.get("sample_mode"):
+    prev_mode = previous.get("data_mode") if previous else None
+    if not previous or (prev_mode and prev_mode != current.get("data_mode")) \
+            or previous.get("sample_mode") != current.get("sample_mode"):
         return ["No comparable previous run - this run becomes the baseline."]
     prev = {t["id"]: t for t in previous.get("tokens", [])}
     cur = {t["id"]: t for t in current.get("tokens", [])}

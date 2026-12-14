@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-14T09:36:55.905266+00:00",
+  "data_mode": "cached",
+  "sample_mode": false,
+  "captured_at": "2026-12-14T09:27:20+00:00",
+  "source": "cached-live CoinGecko capture (markets_page2.json, markets_page3.json, trending.json, solana_mints.json, cache_manifest.json), captured 2026-12-14 09:27 UTC; endpoints /coins/markets (sparkline + 24h/7d/30d) and /search/trending",
+  "config": {
+    "sample": false,
+    "cache_dir": "../live-data",
+    "save_cache_dir": null,
+    "no_fallback": false,
+    "pages": [
+      2,
+      3
+    ],
+    "top": 10,
+    "min_mcap": 1000000,
+    "max_mcap": 500000000,
+    "min_volume": 50000,
+    "no_solana": false,
+    "no_trending": false,
+    "max_solana_checks": 15,
+    "max_mint_lookups": 0,
+    "out": "reports",
+    "format": "both"
+  },
+  "trace": [
+    "DISCOVER: 500 tokens from cached-live CoinGecko capture, 1 on CoinGecko trending",
+    "FILTER: 340 long-tail candidates kept, 160 dropped (mcap $1M-$500M, volume >= $50,000, no stablecoins)",
+    "ON-CHAIN: Solana read-only checks on 11 tokens (11 ok; public RPC)",
+    "RANK: top 10 by composite score (opportunity discounted by risk); 4 traps rejected as AVOID, worst 4 listed"
+  ],
+  "ranked_symbols": [
+    "CRABAI",
+    "IDOL",
+    "MAGIC",
+    "DUSK",
+    "ICNT",
+    "ALLO",
+    "AI",
+    "OPG",
+    "CENT",
+    "BIRB"
+  ],
+  "avoided_symbols": [
+    "WOO",
+    "EDEN",
+    "FIGHT",
+    "SHX"
+  ],
+  "dropped_count": 160,
+  "dropped_reasons": {
+    "stablecoin": 28,
+    "24h volume below $50,000": 111,
+    "tokenized stock (different asset class)": 21
+  },
+  "solana_checked": 11,
+  "solana_ok": 11,
+  "changes_since_last_run": [
+    "No comparable previous run - this run becomes the baseline."
+  ]
+}

@@ -17,7 +17,20 @@ from typing import Optional
 
 from .models import ScoredToken, SolanaCheck, TokenSnapshot
 
-STABLE_SYMBOLS = {"USDT", "USDC", "DAI", "USDS", "USDE", "FDUSD", "TUSD", "PYUSD"}
+STABLE_SYMBOLS = {"USDT", "USDC", "DAI", "USDS", "USDE", "FDUSD", "TUSD", "PYUSD",
+                  "XUSD", "CGUSD", "IUSD", "USDON", "LISUSD"}
+# Real-data lesson (2026-12-14 live capture): tokenized stocks and $1-pegged
+# stablecoins rank as "calm, liquid, low dilution" and crowd out genuine
+# long-tail tokens. They are a different asset class - filter them by name.
+_TOKENIZED_STOCK_MARKERS = ("tokenized stock", "bstocks", "robinhood token")
+
+
+def _is_pegged_stable(token: TokenSnapshot) -> bool:
+    if token.symbol in STABLE_SYMBOLS:
+        return True
+    price = token.price_usd
+    return bool(price and 0.98 <= price <= 1.02
+                and ("USD" in token.symbol or "USD" in token.name.upper()))
 
 
 def _clamp(value: float, low: float = 0.0, high: float = 100.0) -> float:
@@ -49,8 +62,11 @@ def is_long_tail(
     min_volume: float = 50_000,
 ) -> tuple[bool, str]:
     """Long-tail filter. Returns (keep, reason)."""
-    if token.symbol in STABLE_SYMBOLS:
+    if _is_pegged_stable(token):
         return False, "stablecoin"
+    name_lower = token.name.lower()
+    if any(marker in name_lower for marker in _TOKENIZED_STOCK_MARKERS):
+        return False, "tokenized stock (different asset class)"
     if token.market_cap_usd is None:
         return False, "no market cap data"
     if token.market_cap_usd < min_mcap:

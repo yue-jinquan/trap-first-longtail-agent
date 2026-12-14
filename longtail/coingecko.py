@@ -71,10 +71,10 @@ class CoinGeckoClient:
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise CoinGeckoError(f"CoinGecko request failed: {exc}") from exc
 
-    def get_markets(
+    def get_markets_raw(
         self, vs_currency: str = "usd", per_page: int = 250, page: int = 1
-    ) -> list[TokenSnapshot]:
-        """GET /coins/markets, one page, ordered by market cap desc."""
+    ) -> list[dict[str, Any]]:
+        """GET /coins/markets, one page, raw payload (for --save-cache-dir)."""
         payload = self._get(
             "/coins/markets",
             {
@@ -88,7 +88,14 @@ class CoinGeckoClient:
         )
         if not isinstance(payload, list):
             raise CoinGeckoError("Unexpected /coins/markets payload shape")
-        return [parse_market(item) for item in payload]
+        return payload
+
+    def get_markets(
+        self, vs_currency: str = "usd", per_page: int = 250, page: int = 1
+    ) -> list[TokenSnapshot]:
+        """GET /coins/markets, one page, ordered by market cap desc."""
+        return [parse_market(item) for item in
+                self.get_markets_raw(vs_currency, per_page, page)]
 
     def discover_long_tail(
         self, vs_currency: str = "usd", pages: tuple[int, ...] = (2, 3)
@@ -99,9 +106,13 @@ class CoinGeckoClient:
             tokens.extend(self.get_markets(vs_currency=vs_currency, page=page))
         return tokens
 
+    def get_trending_raw(self) -> Any:
+        """GET /search/trending, raw payload (for --save-cache-dir)."""
+        return self._get("/search/trending", {})
+
     def get_trending_ids(self) -> set[str]:
         """GET /search/trending (basic endpoint, Demo-key friendly)."""
-        payload = self._get("/search/trending", {})
+        payload = self.get_trending_raw()
         ids = set()
         for row in (payload or {}).get("coins", []):
             coin_id = (row.get("item") or {}).get("id")

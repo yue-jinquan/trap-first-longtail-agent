@@ -58,6 +58,7 @@ class SolanaCheck:
     top10_concentration_pct: Optional[float] = None
     largest_account_pct: Optional[float] = None
     sampled: bool = False  # True when the numbers come from SAMPLE data
+    note: Optional[str] = None  # partial-result note (e.g. RPC rate limit)
 
 
 @dataclass

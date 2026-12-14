@@ -14,27 +14,28 @@ Status key: [x] done · [ ] todo · [?] waiting on user
       top-10 concentration) — no wallet connection or trading required
 - [x] Sample mode runs offline, labelled SAMPLE DATA everywhere incl. images
 - [x] Live numbers carry source, endpoint and timestamp; run manifest saved
-- [x] Automated tests: 14, `python3 -m unittest discover -s tests -v`
+- [x] Automated tests: 17, `python3 -m unittest discover -s tests -v`
 - [x] README: setup steps, "How CoinGecko API is used",
       "How Solana is used", attribution, human-owner + AI-tools disclosure,
       built-after-1-Dec-2026 note
 - [x] `.env.example` with no real key; `.env` git-ignored
-- [x] Screenshots (3, sample-labelled): `docs/screenshots/`
-- [x] Live-demo page: `docs/demo.html` (publish via GitHub Pages for URL)
+- [x] Screenshots (3, real capture 2026-12-14, labelled): `docs/screenshots/`
+- [x] Live-demo page: https://yue-jinquan.github.io/trap-first-longtail-agent/ (real captured report)
 - [x] Demo video script (`demo_script.md`, ≤3 min, trap-first story)
-- [ ] Public GitHub repository (push this folder; secret-scan first)
-- [ ] GitHub Pages enabled → live demo URL: __________
+- [x] Public GitHub repository: https://github.com/yue-jinquan/trap-first-longtail-agent
+- [x] GitHub Pages enabled → https://yue-jinquan.github.io/trap-first-longtail-agent/
 - [ ] ≤3-minute demo video recorded (YouTube/Loom/X); link: __________
-- [ ] Live run with real Demo key captured (screenshot or video segment)
-      — replaces sample screenshots if time allows
+- [x] Live run with real Demo key captured 2026-12-14 09:27 UTC
+      (`/ping` 200; 500 tokens; Solana 11/11 authority checks ok,
+      concentration 429-limited and labelled unavailable)
 
 ## Accounts / keys needed from the user
 
-- [?] CoinGecko free Demo key → `COINGECKO_API_KEY` (never commit it)
+- [x] CoinGecko free Demo key created + verified (value in Secure Vault only)
 - [?] Superteam Earn account (submission under this account)
 - [?] Solana wallet address for USDC prize payout (user's own wallet;
       user said 2026-12-14 he has none yet — needs creating)
-- [x] GitHub account exists (yue-jinquan); repo not yet created for this
+- [x] GitHub account exists (yue-jinquan); repo pushed
 
 ## Submission form fields (fill from the live listing — verify, don't guess)
 
@@ -42,8 +43,8 @@ Status key: [x] done · [ ] todo · [?] waiting on user
 - [ ] One-line description: Rejects illiquid/pumped/concentrated long-tail
       tokens first, then ranks survivors with explainable scores and a
       weekly watchlist diff.
-- [ ] GitHub repository URL: __________
-- [ ] Live demo URL: __________
+- [x] GitHub repository URL: https://github.com/yue-jinquan/trap-first-longtail-agent
+- [x] Live demo URL: https://yue-jinquan.github.io/trap-first-longtail-agent/
 - [ ] Demo video URL: __________
 - [ ] Track: AI Agents (confirm exact label)
 - [ ] Team members / usernames: __________

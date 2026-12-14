@@ -6,6 +6,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from longtail.agent import AgentConfig, run_agent
+from longtail.cache import CACHED_BANNER, load_cache_dir, save_cache_dir
 from longtail.coingecko import CoinGeckoClient, parse_market
 from longtail.models import SolanaCheck, TokenSnapshot
 from longtail.report import render_html, render_markdown, render_terminal
@@ -62,6 +63,11 @@ class TestScoring(unittest.TestCase):
         self.assertFalse(is_long_tail(token(symbol="USDT"))[0])
         self.assertFalse(is_long_tail(token(market_cap_usd=5_000_000_000))[0])
         self.assertFalse(is_long_tail(token(volume_24h_usd=100))[0])
+        # Real-data lesson: tokenized stocks / $1 pegs are not long-tail tokens
+        self.assertFalse(is_long_tail(token(
+            symbol="MUB", name="Micron Technology (bStocks Tokenized Stock)"))[0])
+        self.assertFalse(is_long_tail(token(
+            symbol="XUSD", name="StraitsX XUSD", price_usd=1.0))[0])
 
 
 class TestParsingAndHelpers(unittest.TestCase):
@@ -139,3 +145,66 @@ class TestVolatilityTrendingWatchlist(unittest.TestCase):
         changes = watchlist.diff(snap, shrunk)
         self.assertTrue(any(c.startswith("DROPPED") for c in changes))
         self.assertIn("baseline", watchlist.diff(None, snap)[0])
+
+
+class TestCachedLiveMode(unittest.TestCase):
+    def _write_cache(self, root):
+        markets = [{
+            "id": "real-coin", "symbol": "real", "name": "Real Coin",
+            "current_price": 1.5, "market_cap": 20_000_000,
+            "fully_diluted_valuation": 22_000_000, "total_volume": 2_000_000,
+            "price_change_percentage_24h_in_currency": 5.0,
+            "price_change_percentage_7d_in_currency": 15.0,
+            "price_change_percentage_30d_in_currency": 30.0,
+            "ath_change_percentage": -40.0, "market_cap_rank": 300,
+            "sparkline_in_7d": {"price": [1.0 + i * 0.01 for i in range(50)]},
+        }, {
+            "id": "trap-coin", "symbol": "trap", "name": "Trap Coin",
+            "current_price": 0.1, "market_cap": 5_000_000,
+            "fully_diluted_valuation": 100_000_000, "total_volume": 4_000_000,
+            "price_change_percentage_24h_in_currency": 90.0,
+            "price_change_percentage_7d_in_currency": 400.0,
+            "ath_change_percentage": -5.0, "market_cap_rank": 400,
+            "sparkline_in_7d": {"price": [1.0] * 50},
+        }]
+        trending = {"coins": [{"item": {"id": "real-coin"}}]}
+        save_cache_dir(root, {2: markets}, trending,
+                       solana_mints={"real-coin": "Mint111"})
+
+    def test_cache_roundtrip_labels_and_trending(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_cache(tmp)
+            cache = load_cache_dir(tmp)
+            self.assertEqual(len(cache.tokens), 2)
+            real = next(t for t in cache.tokens if t.id == "real-coin")
+            self.assertTrue(real.trending)
+            self.assertEqual(real.solana_mint, "Mint111")
+            self.assertEqual(real.source, "coingecko-cache")
+            self.assertIsNotNone(cache.captured_at)
+            self.assertIn("cached-live", cache.source_note)
+            self.assertIn("captured", cache.source_note)
+
+    def test_cached_reports_are_not_sample(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write_cache(tmp)
+            cache = load_cache_dir(tmp)
+            result = run_agent(cache.tokens, AgentConfig(), mode="cached")
+            self.assertEqual(result.avoided[0].token.symbol, "TRAP")
+            for rendered in (
+                render_terminal(result, False, cache.source_note, mode="cached"),
+                render_markdown(result, False, cache.source_note, mode="cached"),
+                render_html(result, False, cache.source_note, mode="cached"),
+            ):
+                self.assertIn(CACHED_BANNER, rendered)
+                self.assertIn("CACHED-LIVE", rendered)
+                self.assertNotIn(SAMPLE_BANNER, rendered)
+
+    def test_cache_dir_missing_or_empty(self):
+        import tempfile
+        with self.assertRaises(ValueError):
+            load_cache_dir("/nonexistent-cache-dir")
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                load_cache_dir(tmp)

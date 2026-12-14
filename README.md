@@ -21,10 +21,41 @@ Long Tail* bounty, AI Agents track.
 ![Ranked report](docs/screenshots/html-report.png)
 ![Why the agent says AVOID](docs/screenshots/avoid-detail.png)
 
-*Screenshots above use the built-in fictional sample set and are labelled
-SAMPLE DATA. Live runs show real CoinGecko data with source + timestamp.*
+*Screenshots above are from a real CoinGecko capture (2026-12-14 09:27 UTC,
+cached-live replay, labelled on every image).*
 
-**Live demo:** https://yue-jinquan.github.io/trap-first-longtail-agent/ (static sample report, labelled SAMPLE DATA). **Demo video:** see `demo_script.md`.
+**Live demo:** https://yue-jinquan.github.io/trap-first-longtail-agent/
+(real captured report, labelled CACHED-LIVE with capture time).
+**Demo video:** see `demo_script.md`.
+
+## Verified on real data (2026-12-14)
+
+The Demo key was verified against CoinGecko (`/ping` 200), then a real
+capture was taken at 2026-12-14 09:27 UTC (~17:27 Beijing): `/coins/markets`
+pages 2–3 (500 tokens, ranks ~252–751) + `/search/trending`. Replaying that
+capture through the full pipeline:
+
+- **340** long-tail candidates kept; **160** dropped (111 illiquid,
+  28 stablecoins, 21 tokenized stocks — see below).
+- **Top ranked:** Claude Crab (CRABAI, opportunity 92 / risk 0), MEET48
+  (IDOL, 85/10), Treasure (MAGIC, 85/15), DUSK (85/15), Impossible Cloud
+  (ICNT, 85/18).
+- **Trap rejects:** WOO (risk 78 — hot 7d move, -99% below ATH, **mint and
+  freeze authorities still active on Solana**), OpenEden (EDEN, risk 78 —
+  +230% vertical 7d pump), FIGHT (risk 76 — mint authority active), SHX (60).
+- **Solana:** 11 mints checked read-only via public RPC, 11 ok for
+  mint/freeze authority. Holder concentration (`getTokenLargestAccounts`)
+  was rate-limited (429) on the public RPC during this run, so concentration
+  is reported as unavailable rather than guessed.
+- **Real-data lesson baked into the filter:** tokenized stocks (bStocks,
+  Robinhood tokens) and $1-pegged stablecoins initially ranked as "calm,
+  liquid, low dilution" and crowded the top 10. They are a different asset
+  class, so the filter now rejects them by name/peg — that change came from
+  this live run, not from theory.
+
+Full report: [`reports/cached_report.md`](reports/cached_report.md) ·
+[HTML](reports/cached_report.html) · manifest with trace and counts:
+[`reports/cached_run_manifest.json`](reports/cached_run_manifest.json).
 
 ## The problem, and why you'd run it again next week
 
@@ -60,10 +91,10 @@ python3 -m unittest discover -s tests -v
 ```
 
 Outputs land in `reports/`: Markdown + interactive HTML report (filter by
-verdict, search by name), `watchlist.json` for week-over-week diffs, and a
-`run_manifest.json` recording config, source, trace and timestamp for
-traceability. Sample mode writes `sample_*` equivalents so demo data can
-never contaminate a live watchlist.
+verdict, search by name), a watchlist for week-over-week diffs, and a run
+manifest recording config, source, trace and timestamp for traceability.
+File prefixes keep modes apart (`sample_*`, `cached_*`, plain for live) so
+demo data can never contaminate a real watchlist.
 
 ## How CoinGecko API is used
 
@@ -77,10 +108,11 @@ available on the free Demo key are used (no Analyst-only endpoints):
 | `GET /search/trending` | Attention signal: is this token trending right now? |
 | `GET /coins/{id}` (top candidates only, capped) | Solana contract address for the on-chain check |
 
-Credit budget: a default run costs ~3 credits plus at most
-`--max-solana-checks` (default 15) coin-detail calls — about 18 credits,
-against the Demo plan's 10,000 credits/month and 100 calls/min. A weekly
-run uses well under 1% of the monthly budget.
+Credit budget: a default run costs ~3 credits for discovery plus capped
+coin-detail mint lookups (`--max-mint-lookups`, default 60, only until
+`--max-solana-checks` Solana mints are found) — well under 1% of the Demo
+plan's 10,000 credits/month for a weekly run. Cached-live replay costs
+zero CoinGecko credits.
 
 Key handling: `COINGECKO_API_KEY` from the environment only, sent as
 `x-cg-demo-api-key` (or `x-cg-pro-api-key` with `COINGECKO_API_PLAN=pro`),
@@ -105,6 +137,9 @@ mint (resolved from CoinGecko platform data), the agent calls:
   (holder accounts can be frozen)?
 - `getTokenSupply` + `getTokenLargestAccounts` — **top-10 holder
   concentration**: what share of supply can a handful of wallets dump?
+  (This call is aggressively rate-limited on the public RPC; when it 429s,
+  the check still reports mint/freeze authority and marks concentration
+  unavailable instead of failing or guessing.)
 
 These three signals are exactly the ones a price chart cannot show you, and
 they feed directly into the risk score (+25 / +15 / up to +30).
@@ -132,7 +167,8 @@ volatility, and the Solana signals above.
 ```
 CoinGecko /coins/markets (pages 2-3) + /search/trending
         │  discover
-Long-tail filter  ($1M-$500M mcap, volume floor, no stablecoins)
+Long-tail filter  ($1M-$500M mcap, volume floor, no stablecoins,
+                   no tokenized stocks)
         │  enrich top candidates
 CoinGecko /coins/{id} → Solana mint → public RPC read-only checks
         │  score (trap-first, every point explained)
@@ -146,15 +182,16 @@ Rank → terminal / Markdown / interactive HTML report
 main.py                  CLI entry point
 longtail/
   coingecko.py           CoinGecko client (demo/pro key, basic endpoints only)
+  cache.py               Cached-live capture save/load (key-free replay)
   solana.py              Read-only Solana JSON-RPC checks
   scoring.py             Long-tail filter + trap-first scoring model
   agent.py               Pipeline: discover → filter → check → score → rank
   watchlist.py           Week-over-week persistence and diff
   report.py              Terminal / Markdown / HTML reports
   sample_data.py         Fictional tokens for the offline demo
-tests/test_agent.py      14 unit + end-to-end tests
-docs/demo.html           Static demo report (sample data, labelled)
-docs/screenshots/        README screenshots (sample data, labelled)
+tests/test_agent.py      17 unit + end-to-end tests
+docs/demo.html           Static demo report (real capture, labelled)
+docs/screenshots/        README screenshots (real capture, labelled)
 tools/make_screenshots.py  Regenerate screenshots from a run
 demo_script.md           3-minute demo video script
 SUBMISSION_CHECKLIST.md  Bounty submission checklist
@@ -174,5 +211,7 @@ loop, so identical inputs always produce identical, auditable outputs.
 - API keys come from the environment only; `.env` is git-ignored and
   `.env.example` contains no real key.
 - Sample data is fictional and labelled in every output format and image.
+- Cached-live data is a real capture replayed offline, labelled with its
+  capture time — never presented as real-time, never mixed with sample data.
 - Live numbers always carry source, endpoint and timestamp; nothing is
-  fabricated or back-filled.
+  fabricated or back-filled. Raw captures and keys never enter git.

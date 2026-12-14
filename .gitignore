@@ -5,3 +5,8 @@ reports/report.md
 reports/report.html
 reports/watchlist.json
 reports/run_manifest.json
+# Raw CoinGecko captures are large and reproducible with your own key
+# (--save-cache-dir); never commit them or any live key material.
+live-data/
+*-cache/
+cache/
