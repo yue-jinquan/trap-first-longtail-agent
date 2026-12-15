@@ -26,7 +26,7 @@ cached-live replay, labelled on every image).*
 
 **Live demo:** https://yue-jinquan.github.io/trap-first-longtail-agent/
 (real captured report, labelled CACHED-LIVE with capture time).
-**Demo video:** see `demo_script.md`.
+**Demo video:** https://youtu.be/-_WXJZK6rbo (script: `demo_script.md`).
 
 ## Verified on real data (2026-12-14)
 
@@ -86,7 +86,7 @@ python3 main.py                              # scans market pages 2-3
 # 3) Tune the hunt
 python3 main.py --pages 2 3 4 --top 15 --min-mcap 5000000 --max-mcap 300000000
 
-# Tests (14 tests, offline)
+# Tests (17 tests, offline)
 python3 -m unittest discover -s tests -v
 ```
 
